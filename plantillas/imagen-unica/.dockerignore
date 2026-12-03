@@ -1,0 +1,6 @@
+# No mandar al contexto de build lo que no hace falta
+target/
+.git/
+.idea/
+.vscode/
+*.md

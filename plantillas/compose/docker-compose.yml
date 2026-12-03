@@ -1,0 +1,40 @@
+# PLANTILLA (variante compose): 3 contenedores, un servicio por contenedor.
+# Uso: docker compose up -d --build     |  Parar: docker compose down
+services:
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: inventario          # CAMBIAR si hace falta
+      POSTGRES_USER: inventario
+      POSTGRES_PASSWORD: inventario123
+    volumes:
+      - pgdata:/var/lib/postgresql/data   # persistencia
+    healthcheck:                          # "sano" cuando acepta conexiones
+      test: ["CMD-SHELL", "pg_isready -U inventario -d inventario"]
+      interval: 5s
+      retries: 10
+
+  app:
+    build: .                              # usa el Dockerfile de esta carpeta
+    environment:
+      # "db" = nombre del servicio de arriba (Docker lo resuelve como hostname)
+      DB_URL: jdbc:postgresql://db:5432/inventario
+      DB_USER: inventario
+      DB_PASSWORD: inventario123
+    depends_on:
+      db:
+        condition: service_healthy        # espera a que la BD este LISTA, no solo creada
+    # sin "ports": la app no se publica, solo Nginx la ve
+
+  nginx:
+    image: nginx:alpine
+    ports:
+      - "8080:80"                         # unico punto de entrada
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - app
+
+volumes:
+  pgdata:
